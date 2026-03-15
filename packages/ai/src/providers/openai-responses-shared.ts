@@ -79,6 +79,10 @@ export interface ConvertResponsesToolsOptions {
 	strict?: boolean | null;
 }
 
+type ResponseOutputMessageWithPhase = ResponseOutputMessage & {
+	phase?: TextSignatureV1["phase"];
+};
+
 // =============================================================================
 // Message conversion
 // =============================================================================
@@ -175,14 +179,15 @@ export function convertResponsesMessages<TApi extends Api>(
 					} else if (msgId.length > 64) {
 						msgId = `msg_${shortHash(msgId)}`;
 					}
-					output.push({
+					const responseMessage: ResponseOutputMessageWithPhase = {
 						type: "message",
 						role: "assistant",
 						content: [{ type: "output_text", text: sanitizeSurrogates(textBlock.text), annotations: [] }],
 						status: "completed",
 						id: msgId,
 						phase: parsedSignature?.phase,
-					} satisfies ResponseOutputMessage);
+					};
+					output.push(responseMessage);
 				} else if (block.type === "toolCall") {
 					const toolCall = block as ToolCall;
 					const [callId, itemIdRaw] = toolCall.id.split("|");
@@ -416,8 +421,9 @@ export async function processResponsesStream<TApi extends Api>(
 				});
 				currentBlock = null;
 			} else if (item.type === "message" && currentBlock?.type === "text") {
+				const responseMessage = item as ResponseOutputMessageWithPhase;
 				currentBlock.text = item.content.map((c) => (c.type === "output_text" ? c.text : c.refusal)).join("");
-				currentBlock.textSignature = encodeTextSignatureV1(item.id, item.phase ?? undefined);
+				currentBlock.textSignature = encodeTextSignatureV1(item.id, responseMessage.phase);
 				stream.push({
 					type: "text_end",
 					contentIndex: blockIndex(),

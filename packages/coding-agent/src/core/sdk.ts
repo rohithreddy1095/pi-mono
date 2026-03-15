@@ -1,5 +1,10 @@
 import { join } from "node:path";
-import { Agent, type AgentMessage, type ThinkingLevel } from "@mariozechner/pi-agent-core";
+import {
+	Agent,
+	type AgentMessage,
+	type AgentOptions as AgentRuntimeOptions,
+	type ThinkingLevel,
+} from "@mariozechner/pi-agent-core";
 import type { Message, Model } from "@mariozechner/pi-ai";
 import { getAgentDir, getDocsPath } from "../config.js";
 import { AgentSession } from "./agent-session.js";
@@ -69,7 +74,22 @@ export interface CreateAgentSessionOptions {
 
 	/** Settings manager. Default: SettingsManager.create(cwd, agentDir) */
 	settingsManager?: SettingsManager;
+
+	/** Optional factory for constructing the agent runtime used by the session. */
+	agentFactory?: CreateAgentSessionAgentFactory;
 }
+
+export interface CreateAgentSessionAgentFactoryOptions {
+	cwd: string;
+	agentDir: string;
+	modelRegistry: ModelRegistry;
+	settingsManager: SettingsManager;
+	sessionManager: SessionManager;
+	extensionRunnerRef: { current?: ExtensionRunner };
+	agentOptions: AgentRuntimeOptions;
+}
+
+export type CreateAgentSessionAgentFactory = (options: CreateAgentSessionAgentFactoryOptions) => Agent | Promise<Agent>;
 
 /** Result from createAgentSession */
 export interface CreateAgentSessionResult {
@@ -284,7 +304,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 
 	const extensionRunnerRef: { current?: ExtensionRunner } = {};
 
-	agent = new Agent({
+	const agentOptions: AgentRuntimeOptions = {
 		initialState: {
 			systemPrompt: "",
 			model,
@@ -335,7 +355,19 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 			}
 			return key;
 		},
-	});
+	};
+
+	agent = options.agentFactory
+		? await options.agentFactory({
+				cwd,
+				agentDir,
+				modelRegistry,
+				settingsManager,
+				sessionManager,
+				extensionRunnerRef,
+				agentOptions,
+			})
+		: new Agent(agentOptions);
 
 	// Restore messages if session has existing data
 	if (hasExistingSession) {

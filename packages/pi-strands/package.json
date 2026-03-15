@@ -1,0 +1,62 @@
+{
+	"name": "@mariozechner/pi-strands",
+	"version": "0.58.1",
+	"description": "Strands-oriented pi harness with runtime selection and isolated config defaults",
+	"type": "module",
+	"piConfig": {
+		"name": "pi-strands",
+		"configDir": ".pi-strands"
+	},
+	"bin": {
+		"pi-strands": "dist/cli.js"
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"CHANGELOG.md"
+	],
+	"scripts": {
+		"clean": "shx rm -rf dist",
+		"build": "tsgo -p tsconfig.build.json && shx chmod +x dist/cli.js",
+		"dev": "tsgo -p tsconfig.build.json --watch --preserveWatchOutput",
+		"test": "vitest --run",
+		"prepublishOnly": "npm run clean && npm run build"
+	},
+	"dependencies": {
+		"@mariozechner/pi-agent-core": "^0.58.1",
+		"@mariozechner/pi-ai": "^0.58.1",
+		"@mariozechner/pi-coding-agent": "^0.58.1",
+		"undici": "^7.19.1"
+	},
+	"devDependencies": {
+		"@types/node": "^24.3.0",
+		"shx": "^0.4.0",
+		"typescript": "^5.7.3",
+		"vitest": "^3.2.4"
+	},
+	"keywords": [
+		"coding-agent",
+		"strands",
+		"bedrock",
+		"cli",
+		"agent"
+	],
+	"author": "Mario Zechner",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/badlogic/pi-mono.git",
+		"directory": "packages/pi-strands"
+	},
+	"engines": {
+		"node": ">=20.6.0"
+	}
+}
